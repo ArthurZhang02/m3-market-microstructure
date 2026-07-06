@@ -1,0 +1,30 @@
+# Hugging Face release package with large model weights.
+M3-market-microstructure/
+
+# Never commit large checkpoint files to GitHub.
+*.pt
+*.pth
+*.ckpt
+*.safetensors
+
+# Runtime/cache artifacts.
+__pycache__/
+*.py[cod]
+.ipynb_checkpoints/
+
+# Logs and training outputs.
+logs/
+tb_runs/
+checkpoints/
+wandb/
+*.log
+
+# Local environment files.
+.env
+.venv/
+venv/
+
+
+SOURCE_MANIFEST.md
+发布分工说明_GitHub_vs_HF.md
+.git.backup-before-open-source

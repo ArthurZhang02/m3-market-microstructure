@@ -1,0 +1,11 @@
+{
+  "source": "real held-out prompt metadata from downstream_runs_new/smoke_long_static/prompts.npz",
+  "split": "test",
+  "date": "20251201",
+  "market": "stage1_sh",
+  "shard": "001",
+  "window_index": 52,
+  "prompt_len": 512,
+  "future_len": 1024,
+  "note": "Small real example for smoke testing input/output format; not a benchmark sample."
+}
