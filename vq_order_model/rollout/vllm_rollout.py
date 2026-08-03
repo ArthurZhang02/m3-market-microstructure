@@ -454,5 +454,5 @@ def save_decoded_rollout_npz(path: str | Path, rollouts: tp.Sequence[DecodedRoll
         prompt_ids=prompt_ids,
         generated_ids=generated_ids,
         decoded_features=features,
-        feature_order=np.asarray(feature_order, dtype=object),
+        feature_order=np.asarray(feature_order, dtype=np.str_),
     )

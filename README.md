@@ -87,6 +87,8 @@ Large model checkpoints are intentionally excluded from GitHub and distributed t
 
 ### Installation
 
+Python 3.10 or newer is required.
+
 ```bash
 git clone https://github.com/ArthurZhang02/m3-market-microstructure.git
 cd m3-market-microstructure
@@ -106,10 +108,10 @@ hf download Arthur210/M3-market-microstructure \
 
 ### Minimal Inference
 
-The `examples/` folder contains one small smoke-test sample (`prompt_ids.npy`, `conditioning.npz`, and `example_metadata.json`). Run inference with the base model:
+The `examples/` folder contains one small smoke-test sample (`prompt_ids.npy`, `conditioning.npz`, and `example_metadata.json`). We recommend using a sampling temperature of `1.0` for inference. Run inference with the base model:
 
 ```bash
-python examples/minimal_inference.py --model-size base
+python examples/minimal_inference.py --model-size base --temperature 1.0
 ```
 
 Switch model size with:

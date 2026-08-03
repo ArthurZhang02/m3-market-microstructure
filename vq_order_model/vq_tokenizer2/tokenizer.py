@@ -163,11 +163,11 @@ class TickAwareTokenizerBundle:
             features = self.denormalize(features)
         return {
             "features": features,
-            "feature_order": np.asarray(FEATURE_ORDER, dtype=object),
+            "feature_order": np.asarray(FEATURE_ORDER, dtype=np.str_),
             "continuous": features[..., : len(CONTINUOUS_FEATURES)],
             "action": action,
             "side": side,
-            "decode_time_mode": np.asarray(resolved_time_mode, dtype=object),
+            "decode_time_mode": np.asarray(resolved_time_mode, dtype=np.str_),
         }
 
 
