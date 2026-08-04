@@ -1,0 +1,1480 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <meta name="description" content="M3 is a state-event generative foundation model for market microstructure simulation." />
+  <meta name="theme-color" content="#f7f8fa" />
+  <title>M3 | Market Microstructure Model</title>
+  <style>
+    :root {
+      --ink: #15191d;
+      --ink-soft: #47505a;
+      --paper: #ffffff;
+      --paper-soft: #f3f5f6;
+      --line: #d9dee2;
+      --line-dark: #343b42;
+      --bid: #16865f;
+      --bid-soft: #dcefe7;
+      --ask: #df403b;
+      --ask-soft: #f8e3e1;
+      --event: #376da8;
+      --event-soft: #dce8f4;
+      --gold: #be7d0f;
+      --gold-soft: #fbefca;
+      --dark: #171b1f;
+      --content: 1180px;
+      --header-height: 68px;
+      --radius: 6px;
+    }
+
+    * {
+      box-sizing: border-box;
+      letter-spacing: 0;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      scroll-padding-top: calc(var(--header-height) + 20px);
+    }
+
+    body {
+      margin: 0;
+      color: var(--ink);
+      background: var(--paper);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-size: 16px;
+      line-height: 1.65;
+      text-rendering: optimizeLegibility;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button,
+    a {
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    img {
+      display: block;
+      max-width: 100%;
+    }
+
+    code,
+    pre {
+      font-family: "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+    }
+
+    .site-header {
+      position: sticky;
+      z-index: 40;
+      top: 0;
+      height: var(--header-height);
+      border-bottom: 1px solid rgba(21, 25, 29, 0.12);
+      background: rgba(255, 255, 255, 0.94);
+      backdrop-filter: blur(14px);
+    }
+
+    .nav-shell {
+      width: min(calc(100% - 40px), var(--content));
+      height: 100%;
+      margin: 0 auto;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 28px;
+    }
+
+    .brand {
+      display: inline-flex;
+      align-items: center;
+      gap: 10px;
+      font-weight: 760;
+      line-height: 1;
+    }
+
+    .brand-mark {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border: 1px solid var(--ink);
+      border-radius: 4px;
+      background: var(--ink);
+      color: white;
+      font-size: 17px;
+    }
+
+    .brand-name {
+      font-size: 15px;
+    }
+
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      margin-left: auto;
+    }
+
+    .nav-links a {
+      position: relative;
+      padding: 9px 12px;
+      color: #4e565e;
+      font-size: 13px;
+      font-weight: 650;
+    }
+
+    .nav-links a::after {
+      position: absolute;
+      right: 12px;
+      bottom: 5px;
+      left: 12px;
+      height: 2px;
+      background: var(--ask);
+      content: "";
+      opacity: 0;
+      transform: scaleX(0.3);
+      transition: opacity 180ms ease, transform 180ms ease;
+    }
+
+    .nav-links a:hover,
+    .nav-links a.active {
+      color: var(--ink);
+    }
+
+    .nav-links a:hover::after,
+    .nav-links a.active::after {
+      opacity: 1;
+      transform: scaleX(1);
+    }
+
+    .nav-code {
+      display: inline-flex;
+      align-items: center;
+      min-height: 38px;
+      padding: 0 15px;
+      border: 1px solid var(--ink);
+      border-radius: 5px;
+      background: var(--ink);
+      color: white;
+      font-size: 13px;
+      font-weight: 700;
+      transition: background 180ms ease, color 180ms ease;
+    }
+
+    .nav-code:hover {
+      background: white;
+      color: var(--ink);
+    }
+
+    .menu-button {
+      display: none;
+      width: 40px;
+      height: 40px;
+      padding: 9px;
+      border: 1px solid var(--line);
+      border-radius: 5px;
+      background: white;
+      cursor: pointer;
+    }
+
+    .menu-button span {
+      display: block;
+      width: 100%;
+      height: 2px;
+      margin: 4px 0;
+      background: var(--ink);
+      transition: transform 180ms ease, opacity 180ms ease;
+    }
+
+    main {
+      overflow: hidden;
+    }
+
+    .hero {
+      position: relative;
+      isolation: isolate;
+      min-height: calc(88svh - var(--header-height));
+      display: grid;
+      place-items: center;
+      border-bottom: 1px solid var(--line);
+      background: #f7f8fa;
+    }
+
+    #market-canvas {
+      position: absolute;
+      z-index: -2;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+    }
+
+    .hero-shade {
+      position: absolute;
+      z-index: -1;
+      inset: 0;
+      background: rgba(247, 248, 250, 0.72);
+    }
+
+    .hero-inner {
+      width: min(calc(100% - 40px), 1040px);
+      margin: 0 auto;
+      padding: 88px 0 64px;
+      text-align: center;
+    }
+
+    .hero h1 {
+      max-width: 980px;
+      margin: 0 auto;
+      color: var(--ink);
+      font-size: 72px;
+      font-weight: 780;
+      line-height: 1.03;
+    }
+
+    .hero h1 .m3 {
+      display: block;
+      margin-bottom: 12px;
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 108px;
+      font-style: italic;
+      font-weight: 700;
+      line-height: 0.82;
+    }
+
+    .hero-deck {
+      max-width: 790px;
+      margin: 28px auto 0;
+      color: var(--ink-soft);
+      font-size: 20px;
+      line-height: 1.55;
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 10px;
+      margin-top: 34px;
+    }
+
+    .button {
+      min-height: 46px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      padding: 0 19px;
+      border: 1px solid var(--ink);
+      border-radius: 5px;
+      font-size: 14px;
+      font-weight: 720;
+      transition: transform 180ms ease, background 180ms ease, color 180ms ease;
+    }
+
+    .button:hover {
+      transform: translateY(-2px);
+    }
+
+    .button-primary {
+      background: var(--ink);
+      color: white;
+    }
+
+    .button-primary:hover {
+      background: #30363c;
+    }
+
+    .button-secondary {
+      background: rgba(255, 255, 255, 0.86);
+      color: var(--ink);
+    }
+
+    .button-secondary:hover {
+      background: white;
+    }
+
+    .hero-stats {
+      max-width: 700px;
+      margin: 54px auto 0;
+      display: grid;
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      border-top: 1px solid rgba(21, 25, 29, 0.2);
+      border-bottom: 1px solid rgba(21, 25, 29, 0.2);
+      background: rgba(255, 255, 255, 0.6);
+    }
+
+    .stat {
+      min-width: 0;
+      padding: 18px 12px;
+      border-right: 1px solid rgba(21, 25, 29, 0.14);
+    }
+
+    .stat:last-child {
+      border-right: 0;
+    }
+
+    .stat-value {
+      display: block;
+      color: var(--ink);
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: 28px;
+      font-weight: 700;
+      line-height: 1;
+    }
+
+    .stat:nth-child(1) .stat-value { color: var(--event); }
+    .stat:nth-child(2) .stat-value { color: var(--bid); }
+    .stat:nth-child(3) .stat-value { color: var(--gold); }
+
+    .stat-label {
+      display: block;
+      margin-top: 7px;
+      color: #68717a;
+      font-size: 11px;
+      font-weight: 720;
+      text-transform: uppercase;
+    }
+
+    .market-strip {
+      overflow: hidden;
+      border-bottom: 1px solid var(--line);
+      background: var(--dark);
+      color: white;
+    }
+
+    .strip-track {
+      width: max-content;
+      display: flex;
+      animation: ticker 52s linear infinite;
+    }
+
+    .strip-group {
+      display: flex;
+      align-items: center;
+      gap: 28px;
+      min-width: max-content;
+      padding: 10px 14px;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 11px;
+      text-transform: uppercase;
+    }
+
+    .strip-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      white-space: nowrap;
+    }
+
+    .strip-dot {
+      width: 7px;
+      height: 7px;
+      border-radius: 50%;
+      background: var(--ask);
+    }
+
+    .strip-item.bid .strip-dot {
+      background: var(--bid);
+    }
+
+    .strip-item.cancel .strip-dot {
+      background: var(--event);
+    }
+
+    @keyframes ticker {
+      to { transform: translateX(-50%); }
+    }
+
+    .section {
+      padding: 112px 0;
+    }
+
+    .section-soft {
+      background: var(--paper-soft);
+    }
+
+    .section-dark {
+      background: var(--dark);
+      color: white;
+    }
+
+    .shell {
+      width: min(calc(100% - 40px), var(--content));
+      margin: 0 auto;
+    }
+
+    .section-kicker {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      margin: 0 0 15px;
+      color: #606971;
+      font-size: 12px;
+      font-weight: 780;
+      text-transform: uppercase;
+    }
+
+    .section-kicker::before {
+      color: var(--section-accent, var(--ask));
+      content: "◆";
+      font-size: 9px;
+      line-height: 1;
+    }
+
+    .section-dark .section-kicker {
+      color: #c5ccd2;
+    }
+
+    #overview { --section-accent: var(--ask); }
+    #modalities { --section-accent: var(--bid); }
+    #results { --section-accent: #73a9dc; }
+    #models { --section-accent: var(--gold); }
+    #start { --section-accent: var(--event); }
+    .collaboration { --section-accent: var(--gold); }
+
+    #overview {
+      padding-top: 64px;
+    }
+
+    .section-title {
+      max-width: 820px;
+      margin: 0;
+      font-size: 48px;
+      font-weight: 760;
+      line-height: 1.12;
+    }
+
+    .section-lead {
+      max-width: 780px;
+      margin: 22px 0 0;
+      color: var(--ink-soft);
+      font-size: 18px;
+      line-height: 1.7;
+    }
+
+    .section-dark .section-lead {
+      color: #bdc4ca;
+    }
+
+    .architecture-figure {
+      margin: 58px 0 0;
+    }
+
+    .architecture-figure img {
+      width: min(100%, 1060px);
+      margin: 0 auto;
+    }
+
+    figcaption {
+      max-width: 860px;
+      margin: 18px auto 0;
+      color: #6a727a;
+      font-size: 13px;
+      text-align: center;
+    }
+
+    .modality-layout {
+      display: grid;
+      grid-template-columns: minmax(0, 1.15fr) minmax(300px, 0.85fr);
+      align-items: center;
+      gap: 72px;
+      margin-top: 52px;
+    }
+
+    .modality-figure {
+      margin: 0;
+    }
+
+    .modality-figure img {
+      width: 100%;
+      border: 1px solid #e1e4e7;
+      background: white;
+    }
+
+    .modality-list {
+      display: grid;
+      gap: 0;
+      border-top: 1px solid var(--line);
+    }
+
+    .modality-item {
+      display: grid;
+      grid-template-columns: 42px 1fr;
+      gap: 16px;
+      padding: 25px 0;
+      border-bottom: 1px solid var(--line);
+    }
+
+    .modality-index {
+      display: grid;
+      place-items: center;
+      width: 34px;
+      height: 34px;
+      border: 1px solid currentColor;
+      border-radius: 4px;
+      color: var(--event);
+      font-family: Georgia, serif;
+      font-weight: 700;
+    }
+
+    .modality-item:nth-child(2) .modality-index {
+      color: var(--bid);
+    }
+
+    .modality-item h3 {
+      margin: 0 0 7px;
+      font-size: 18px;
+      line-height: 1.3;
+    }
+
+    .modality-item p {
+      margin: 0;
+      color: var(--ink-soft);
+      font-size: 15px;
+    }
+
+    .results-layout {
+      display: grid;
+      grid-template-columns: minmax(320px, 0.82fr) minmax(0, 1.18fr);
+      align-items: center;
+      gap: 88px;
+      margin-top: 56px;
+    }
+
+    .loss-figure {
+      margin: 0;
+      padding: 24px;
+      border: 1px solid var(--line-dark);
+      background: white;
+    }
+
+    .loss-figure img {
+      width: min(100%, 540px);
+      margin: 0 auto;
+    }
+
+    .result-points {
+      border-top: 1px solid var(--line-dark);
+    }
+
+    .result-point {
+      display: grid;
+      grid-template-columns: minmax(120px, 0.34fr) minmax(0, 0.66fr);
+      gap: 24px;
+      padding: 24px 0;
+      border-bottom: 1px solid var(--line-dark);
+    }
+
+    .result-point h3 {
+      margin: 0;
+      color: white;
+      font-size: 17px;
+      line-height: 1.4;
+    }
+
+    .result-point p {
+      margin: 0;
+      color: #bdc4ca;
+      font-size: 14px;
+    }
+
+    .model-header {
+      display: flex;
+      align-items: end;
+      justify-content: space-between;
+      gap: 40px;
+    }
+
+    .model-summary {
+      max-width: 400px;
+      margin: 0 0 4px;
+      color: var(--ink-soft);
+      font-size: 15px;
+    }
+
+    .model-table-wrap {
+      margin-top: 48px;
+      overflow-x: auto;
+      border-top: 2px solid var(--ink);
+      border-bottom: 1px solid var(--ink);
+    }
+
+    .model-table {
+      width: 100%;
+      min-width: 680px;
+      border-collapse: collapse;
+    }
+
+    .model-table th,
+    .model-table td {
+      padding: 18px 16px;
+      border-bottom: 1px solid var(--line);
+      text-align: left;
+    }
+
+    .model-table tr:last-child td {
+      border-bottom: 0;
+    }
+
+    .model-table th {
+      color: #677079;
+      font-size: 11px;
+      font-weight: 760;
+      text-transform: uppercase;
+    }
+
+    .model-table td {
+      font-size: 14px;
+    }
+
+    .model-name {
+      font-family: Georgia, serif;
+      font-size: 18px;
+      font-weight: 700;
+    }
+
+    .status {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 13px;
+      font-weight: 700;
+    }
+
+    .status::before {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: #9ba2a8;
+      content: "";
+    }
+
+    .status-open {
+      color: var(--bid);
+    }
+
+    .status-open::before {
+      background: var(--bid);
+    }
+
+    .tokenizer-note {
+      margin-top: 28px;
+      padding: 20px 0 0 18px;
+      border-top: 1px solid var(--line);
+      border-left: 3px solid var(--gold);
+      color: var(--ink-soft);
+      font-size: 14px;
+    }
+
+    .tokenizer-note strong {
+      color: var(--ink);
+    }
+
+    .start-layout {
+      display: grid;
+      grid-template-columns: minmax(280px, 0.72fr) minmax(0, 1.28fr);
+      align-items: start;
+      gap: 72px;
+      margin-top: 50px;
+    }
+
+    .start-copy p {
+      margin: 0;
+      color: var(--ink-soft);
+    }
+
+    .feature-order {
+      margin-top: 25px;
+      padding-top: 20px;
+      border-top: 1px solid var(--line);
+      color: #56606a;
+      font-family: "SFMono-Regular", Consolas, monospace;
+      font-size: 12px;
+      overflow-wrap: anywhere;
+    }
+
+    .code-window {
+      border: 1px solid #2d343a;
+      border-radius: var(--radius);
+      background: #111518;
+      color: #e9edef;
+      overflow: hidden;
+    }
+
+    .code-bar {
+      min-height: 44px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 20px;
+      padding: 0 12px 0 16px;
+      border-bottom: 1px solid #2d343a;
+      color: #9fa9b1;
+      font-size: 11px;
+      font-weight: 700;
+      text-transform: uppercase;
+    }
+
+    .copy-button {
+      min-width: 58px;
+      min-height: 30px;
+      border: 1px solid #4a535b;
+      border-radius: 4px;
+      background: #20262b;
+      color: white;
+      font: inherit;
+      cursor: pointer;
+    }
+
+    .copy-button:hover {
+      background: #303940;
+    }
+
+    pre {
+      margin: 0;
+      padding: 22px;
+      overflow-x: auto;
+      font-size: 13px;
+      line-height: 1.8;
+    }
+
+    .code-comment { color: #7f8a92; }
+    .code-command { color: #9fcae8; }
+    .code-flag { color: #e8c46d; }
+
+    .collaboration {
+      padding: 78px 0;
+      border-top: 1px solid var(--line);
+      border-bottom: 1px solid var(--line);
+      background: var(--gold-soft);
+    }
+
+    .collaboration-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 50px;
+    }
+
+    .collaboration h2 {
+      max-width: 680px;
+      margin: 0;
+      font-size: 34px;
+      line-height: 1.25;
+    }
+
+    .collaboration p {
+      max-width: 520px;
+      margin: 14px 0 0;
+      color: #5f5748;
+    }
+
+    .site-footer {
+      padding: 35px 0;
+      background: var(--paper);
+    }
+
+    .footer-inner {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 30px;
+      color: #6a7279;
+      font-size: 12px;
+    }
+
+    .footer-links {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 18px;
+    }
+
+    .footer-links a:hover {
+      color: var(--ink);
+      text-decoration: underline;
+    }
+
+    .reveal {
+      opacity: 0;
+      transform: translateY(24px);
+      transition: opacity 600ms ease, transform 600ms ease;
+    }
+
+    .reveal.visible {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    @media (max-width: 900px) {
+      .nav-links {
+        position: absolute;
+        top: calc(var(--header-height) - 1px);
+        right: 0;
+        left: 0;
+        display: none;
+        padding: 12px 20px 18px;
+        border-bottom: 1px solid var(--line);
+        background: white;
+      }
+
+      .nav-links.open {
+        display: grid;
+      }
+
+      .nav-links a {
+        padding: 11px 0;
+      }
+
+      .nav-links a::after {
+        display: none;
+      }
+
+      .nav-code {
+        display: none;
+      }
+
+      .menu-button {
+        display: block;
+      }
+
+      .hero h1 {
+        font-size: 56px;
+      }
+
+      .hero h1 .m3 {
+        font-size: 88px;
+      }
+
+      .section {
+        padding: 88px 0;
+      }
+
+      .section-title {
+        font-size: 40px;
+      }
+
+      .modality-layout,
+      .results-layout,
+      .start-layout {
+        grid-template-columns: 1fr;
+        gap: 46px;
+      }
+
+      .results-layout .loss-figure {
+        order: 2;
+      }
+
+      .model-header,
+      .collaboration-inner {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (max-width: 620px) {
+      :root {
+        --header-height: 62px;
+      }
+
+      body {
+        font-size: 15px;
+      }
+
+      .nav-shell,
+      .shell,
+      .hero-inner {
+        width: min(calc(100% - 28px), var(--content));
+      }
+
+      .brand-name {
+        display: none;
+      }
+
+      .hero {
+        min-height: calc(86svh - var(--header-height));
+      }
+
+      .hero-inner {
+        padding: 68px 0 16px;
+      }
+
+      .hero h1 {
+        font-size: 42px;
+        line-height: 1.08;
+      }
+
+      .hero h1 .m3 {
+        margin-bottom: 15px;
+        font-size: 72px;
+      }
+
+      .hero-deck {
+        margin-top: 22px;
+        font-size: 17px;
+      }
+
+      .hero-actions {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: 28px;
+      }
+
+      .button {
+        width: 100%;
+        padding: 0 8px;
+        font-size: 12px;
+      }
+
+      .hero-stats {
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        margin-top: 26px;
+      }
+
+      .stat {
+        padding-right: 7px;
+        padding-left: 7px;
+      }
+
+      .stat-value {
+        font-size: 25px;
+      }
+
+      .stat-label {
+        font-size: 9px;
+      }
+
+      .section {
+        padding: 72px 0;
+      }
+
+      #overview {
+        padding-top: 48px;
+      }
+
+      .section-title {
+        font-size: 32px;
+      }
+
+      .section-lead {
+        font-size: 16px;
+      }
+
+      .architecture-figure {
+        margin-top: 38px;
+      }
+
+      .modality-layout,
+      .results-layout,
+      .start-layout {
+        margin-top: 38px;
+        gap: 34px;
+      }
+
+      .result-point {
+        grid-template-columns: 1fr;
+        gap: 8px;
+      }
+
+      .loss-figure {
+        padding: 12px;
+      }
+
+      .model-table th,
+      .model-table td {
+        padding: 15px 12px;
+      }
+
+      .collaboration {
+        padding: 60px 0;
+      }
+
+      .collaboration h2 {
+        font-size: 28px;
+      }
+
+      .footer-inner {
+        align-items: flex-start;
+        flex-direction: column;
+      }
+    }
+
+    @media (min-width: 621px) and (max-height: 780px) {
+      .hero-inner {
+        padding-top: 48px;
+        padding-bottom: 34px;
+      }
+
+      .hero h1 {
+        font-size: 52px;
+      }
+
+      .hero h1 .m3 {
+        font-size: 76px;
+      }
+
+      .hero-deck {
+        margin-top: 18px;
+        font-size: 17px;
+      }
+
+      .hero-actions {
+        margin-top: 24px;
+      }
+
+      .hero-stats {
+        margin-top: 30px;
+      }
+    }
+
+    @media (max-width: 620px) and (max-height: 700px) {
+      .hero-inner {
+        padding-top: 24px;
+        padding-bottom: 8px;
+      }
+
+      .hero h1 {
+        font-size: 34px;
+        line-height: 1.04;
+      }
+
+      .hero h1 .m3 {
+        margin-bottom: 8px;
+        font-size: 56px;
+      }
+
+      .hero-deck {
+        margin-top: 13px;
+        font-size: 14px;
+        line-height: 1.42;
+      }
+
+      .hero-actions {
+        margin-top: 16px;
+      }
+
+      .button {
+        min-height: 38px;
+        font-size: 11px;
+      }
+
+      .hero-stats {
+        margin-top: 14px;
+      }
+
+      .stat {
+        padding-top: 10px;
+        padding-bottom: 10px;
+      }
+
+      .stat-value {
+        font-size: 21px;
+      }
+
+      .stat-label {
+        margin-top: 5px;
+        font-size: 8px;
+      }
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      html { scroll-behavior: auto; }
+      *, *::before, *::after {
+        animation-duration: 0.01ms !important;
+        animation-iteration-count: 1 !important;
+        transition-duration: 0.01ms !important;
+      }
+      .reveal {
+        opacity: 1;
+        transform: none;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="site-header">
+    <nav class="nav-shell" aria-label="Primary navigation">
+      <a class="brand" href="#top" aria-label="M3 homepage">
+        <span class="brand-mark">M3</span>
+        <span class="brand-name">Market Microstructure Model</span>
+      </a>
+
+      <div class="nav-links" id="nav-links">
+        <a href="#overview">Overview</a>
+        <a href="#modalities">Representation</a>
+        <a href="#results">Results</a>
+        <a href="#models">Models</a>
+        <a href="#start">Get started</a>
+      </div>
+
+      <a class="nav-code" href="https://github.com/ArthurZhang02/m3-market-microstructure" target="_blank" rel="noreferrer">View code</a>
+
+      <button class="menu-button" type="button" aria-label="Open navigation" aria-expanded="false" aria-controls="nav-links">
+        <span></span><span></span><span></span>
+      </button>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="hero" aria-labelledby="hero-title">
+      <canvas id="market-canvas" aria-hidden="true"></canvas>
+      <div class="hero-shade" aria-hidden="true"></div>
+      <div class="hero-inner">
+        <h1 id="hero-title">
+          <span class="m3">M3</span>
+          Market Microstructure Model
+        </h1>
+        <p class="hero-deck">A generative model that jointly encodes order events and limit order book states to produce executable order-flow trajectories.</p>
+
+        <div class="hero-actions" aria-label="Project resources">
+          <a class="button button-primary" href="https://github.com/ArthurZhang02/m3-market-microstructure" target="_blank" rel="noreferrer">View code</a>
+          <a class="button button-secondary" href="https://huggingface.co/Arthur210/M3-market-microstructure" target="_blank" rel="noreferrer">Model weights</a>
+          <a class="button button-secondary" href="./M3_paper.pdf" target="_blank">Read paper</a>
+        </div>
+
+        <div class="hero-stats" aria-label="Project highlights">
+          <div class="stat"><span class="stat-value">5</span><span class="stat-label">model scales</span></div>
+          <div class="stat"><span class="stat-value">3</span><span class="stat-label">released models</span></div>
+          <div class="stat"><span class="stat-value">1.27B</span><span class="stat-label">largest model</span></div>
+        </div>
+      </div>
+    </section>
+
+    <div class="market-strip" aria-hidden="true">
+      <div class="strip-track">
+        <div class="strip-group" data-ticker-group></div>
+        <div class="strip-group" data-ticker-group></div>
+      </div>
+    </div>
+
+    <section class="section" id="overview">
+      <div class="shell reveal">
+        <p class="section-kicker">Overview</p>
+        <h2 class="section-title">Two market modalities.<br />One generative model.</h2>
+        <p class="section-lead">Market history unfolds only once, but counterfactual studies require plausible alternatives. M3 generates order-flow trajectories by representing irregular order events together with the structured liquidity context carried by the limit order book.</p>
+
+        <figure class="architecture-figure">
+          <img src="./assets/main_graph.png" alt="Architecture of the M3 order tokenizer and LOB-conditioned autoregressive model" />
+          <figcaption>A vector-quantized order tokenizer is paired with an LOB-conditioned causal Transformer for next-token generation.</figcaption>
+        </figure>
+      </div>
+    </section>
+
+    <section class="section section-soft" id="modalities">
+      <div class="shell">
+        <div class="reveal">
+          <p class="section-kicker">Joint representation</p>
+          <h2 class="section-title">Order flow meets liquidity state.</h2>
+          <p class="section-lead">M3 gives both microstructure modalities a dedicated representation path before modeling them together.</p>
+        </div>
+
+        <div class="modality-layout reveal">
+          <figure class="modality-figure">
+            <img src="./assets/events_state.png" alt="Order events and a structured multi-level limit order book snapshot" loading="lazy" />
+          </figure>
+
+          <div class="modality-list">
+            <article class="modality-item">
+              <span class="modality-index">01</span>
+              <div>
+                <h3>Order events</h3>
+                <p>Irregular price, volume, time, action, and side features are compressed into discrete tokens by a vector-quantized encoder.</p>
+              </div>
+            </article>
+            <article class="modality-item">
+              <span class="modality-index">02</span>
+              <div>
+                <h3>LOB states</h3>
+                <p>Structured depth and price levels are encoded as state-prefix representations that condition subsequent order generation.</p>
+              </div>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section section-dark" id="results">
+      <div class="shell">
+        <div class="reveal">
+          <p class="section-kicker">Evidence</p>
+          <h2 class="section-title">Scaling from 10M to 1.27B parameters.</h2>
+          <p class="section-lead">Across model sizes and training budgets, the learning curves reveal a predictable improvement regime for order-level market modeling.</p>
+        </div>
+
+        <div class="results-layout reveal">
+          <figure class="loss-figure">
+            <img src="./assets/loss_curves.png" alt="Training loss, validation loss, and validation perplexity across five M3 model sizes" loading="lazy" />
+          </figure>
+
+          <div class="result-points">
+            <article class="result-point">
+              <h3>Predictable scaling</h3>
+              <p>Training and validation metrics improve as model capacity and token budgets increase.</p>
+            </article>
+            <article class="result-point">
+              <h3>Stylized facts</h3>
+              <p>Generated trajectories reproduce key stylized facts of real order-driven markets.</p>
+            </article>
+            <article class="result-point">
+              <h3>Downstream tasks</h3>
+              <p>Executable paths support liquidity stress testing, market-impact analysis, and other simulation-based studies.</p>
+            </article>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="models">
+      <div class="shell">
+        <div class="model-header reveal">
+          <div>
+            <p class="section-kicker">Model zoo</p>
+            <h2 class="section-title">Choose the scale that fits.</h2>
+          </div>
+          <p class="model-summary">The open release includes tiny, small, and base autoregressive checkpoints with one shared VQ tokenizer.</p>
+        </div>
+
+        <div class="model-table-wrap reveal">
+          <table class="model-table">
+            <thead>
+              <tr>
+                <th scope="col">Model</th>
+                <th scope="col">Parameters</th>
+                <th scope="col">Release</th>
+                <th scope="col">Checkpoint</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td><span class="model-name">tiny</span></td><td>10M</td><td><span class="status status-open">Open</span></td><td><code>tiny/best.pt</code></td></tr>
+              <tr><td><span class="model-name">small</span></td><td>25M</td><td><span class="status status-open">Open</span></td><td><code>small/best.pt</code></td></tr>
+              <tr><td><span class="model-name">base</span></td><td>75M</td><td><span class="status status-open">Open</span></td><td><code>base/best.pt</code></td></tr>
+              <tr><td><span class="model-name">large</span></td><td>366M</td><td><span class="status">Not released</span></td><td>Research model</td></tr>
+              <tr><td><span class="model-name">xlarge</span></td><td>1.27B</td><td><span class="status">Not released</span></td><td>Research model</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <p class="tokenizer-note reveal"><strong>Tokenizer compatibility.</strong> The released checkpoint may contain unused legacy <code>time_head.*</code> parameters. M3 decodes <code>delta_time_seconds</code> from the continuous reconstruction head.</p>
+      </div>
+    </section>
+
+    <section class="section section-soft" id="start">
+      <div class="shell">
+        <div class="reveal">
+          <p class="section-kicker">Get started</p>
+          <h2 class="section-title">Run a trajectory in minutes.</h2>
+        </div>
+
+        <div class="start-layout reveal">
+          <div class="start-copy">
+            <p>The release includes a held-out smoke-test sample with tokenized order prompts and a matching initial LOB state. Install the dependencies and select any released model size.</p>
+            <div class="feature-order">[relative_open_price, log_volume, delta_time_seconds, action, side]</div>
+          </div>
+
+          <div class="code-window" aria-label="Installation and inference commands">
+            <div class="code-bar">
+              <span>Shell</span>
+              <button class="copy-button" type="button" data-copy="pip install -r requirements.txt&#10;python examples/minimal_inference.py --model-size base">Copy</button>
+            </div>
+            <pre><span class="code-comment"># Install dependencies</span>
+<span class="code-command">pip install</span> -r requirements.txt
+
+<span class="code-comment"># Generate with a released checkpoint</span>
+<span class="code-command">python</span> examples/minimal_inference.py <span class="code-flag">--model-size base</span></pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="collaboration" id="collaboration">
+      <div class="shell collaboration-inner reveal">
+        <div>
+          <p class="section-kicker">Collaboration</p>
+          <h2>Research questions and industry use cases are welcome.</h2>
+          <p>We welcome inquiries from researchers interested in collaboration, as well as opportunities for industry partnerships.</p>
+        </div>
+        <a class="button button-primary" href="https://github.com/ArthurZhang02/m3-market-microstructure" target="_blank" rel="noreferrer">Visit repository</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="shell footer-inner">
+      <span>M3 · Market Microstructure Model</span>
+      <div class="footer-links">
+        <a href="https://github.com/ArthurZhang02/m3-market-microstructure" target="_blank" rel="noreferrer">Code</a>
+        <a href="https://huggingface.co/Arthur210/M3-market-microstructure" target="_blank" rel="noreferrer">Model</a>
+        <a href="https://creativecommons.org/licenses/by-nc/4.0/" target="_blank" rel="noreferrer">CC BY-NC 4.0</a>
+      </div>
+    </div>
+  </footer>
+
+  <script>
+    const tickerSequence = Array.from({ length: 10 }, () => ['ASK', 'BID', 'CANCEL']).flat();
+    for (let index = tickerSequence.length - 1; index > 0; index -= 1) {
+      const swapIndex = Math.floor(Math.random() * (index + 1));
+      [tickerSequence[index], tickerSequence[swapIndex]] = [tickerSequence[swapIndex], tickerSequence[index]];
+    }
+
+    document.querySelectorAll('[data-ticker-group]').forEach((group) => {
+      const fragment = document.createDocumentFragment();
+      tickerSequence.forEach((label) => {
+        const item = document.createElement('span');
+        const dot = document.createElement('span');
+        item.className = `strip-item ${label.toLowerCase()}`;
+        dot.className = 'strip-dot';
+        item.append(dot, document.createTextNode(label));
+        fragment.appendChild(item);
+      });
+      group.appendChild(fragment);
+    });
+
+    const menuButton = document.querySelector('.menu-button');
+    const navLinks = document.querySelector('.nav-links');
+
+    menuButton.addEventListener('click', () => {
+      const open = menuButton.getAttribute('aria-expanded') === 'true';
+      menuButton.setAttribute('aria-expanded', String(!open));
+      menuButton.setAttribute('aria-label', open ? 'Open navigation' : 'Close navigation');
+      navLinks.classList.toggle('open', !open);
+    });
+
+    navLinks.querySelectorAll('a').forEach((link) => {
+      link.addEventListener('click', () => {
+        navLinks.classList.remove('open');
+        menuButton.setAttribute('aria-expanded', 'false');
+        menuButton.setAttribute('aria-label', 'Open navigation');
+      });
+    });
+
+    const copyButton = document.querySelector('.copy-button');
+    copyButton.addEventListener('click', async () => {
+      try {
+        if (navigator.clipboard && window.isSecureContext) {
+          await navigator.clipboard.writeText(copyButton.dataset.copy);
+        } else {
+          const textArea = document.createElement('textarea');
+          textArea.value = copyButton.dataset.copy;
+          textArea.setAttribute('readonly', '');
+          textArea.style.position = 'fixed';
+          textArea.style.opacity = '0';
+          document.body.appendChild(textArea);
+          textArea.select();
+          const copied = document.execCommand('copy');
+          textArea.remove();
+          if (!copied) throw new Error('Clipboard copy was rejected');
+        }
+        copyButton.textContent = 'Copied';
+        window.setTimeout(() => { copyButton.textContent = 'Copy'; }, 1600);
+      } catch {
+        window.prompt('Copy these commands:', copyButton.dataset.copy);
+        copyButton.textContent = 'Copy manually';
+        window.setTimeout(() => { copyButton.textContent = 'Copy'; }, 1600);
+      }
+    });
+
+    const observedSections = [...document.querySelectorAll('main section[id]')];
+    const sectionLinks = [...document.querySelectorAll('.nav-links a')];
+    const sectionObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (!entry.isIntersecting) return;
+        sectionLinks.forEach((link) => {
+          link.classList.toggle('active', link.getAttribute('href') === `#${entry.target.id}`);
+        });
+      });
+    }, { rootMargin: '-35% 0px -55% 0px' });
+    observedSections.forEach((section) => sectionObserver.observe(section));
+
+    const revealObserver = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          entry.target.classList.add('visible');
+          revealObserver.unobserve(entry.target);
+        }
+      });
+    }, { threshold: 0.12 });
+    document.querySelectorAll('.reveal').forEach((node) => revealObserver.observe(node));
+
+    const canvas = document.getElementById('market-canvas');
+    const context = canvas.getContext('2d');
+    const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    let width = 0;
+    let height = 0;
+    let pointerX = 0;
+    let pointerY = 0;
+    let particles = [];
+
+    function resizeCanvas() {
+      const ratio = Math.min(window.devicePixelRatio || 1, 2);
+      width = canvas.clientWidth;
+      height = canvas.clientHeight;
+      canvas.width = Math.round(width * ratio);
+      canvas.height = Math.round(height * ratio);
+      context.setTransform(ratio, 0, 0, ratio, 0, 0);
+      particles = Array.from({ length: width < 620 ? 24 : 46 }, (_, index) => ({
+        x: (index * 83.7) % Math.max(width, 1),
+        y: (index * 127.3) % Math.max(height, 1),
+        speed: 0.14 + (index % 5) * 0.035,
+        side: index % 3,
+        size: 2 + (index % 3),
+      }));
+    }
+
+    function drawMarket(time = 0) {
+      context.clearRect(0, 0, width, height);
+      const center = height * 0.58;
+      const levelGap = Math.max(34, height / 14);
+      const driftX = pointerX * 8;
+      const driftY = pointerY * 5;
+
+      context.lineWidth = 1;
+      for (let index = -6; index <= 6; index += 1) {
+        const y = center + index * levelGap + driftY;
+        context.strokeStyle = index === 0 ? 'rgba(190,125,15,0.25)' : 'rgba(75,88,101,0.10)';
+        context.beginPath();
+        context.moveTo(0, y);
+        context.lineTo(width, y);
+        context.stroke();
+
+        const magnitude = (Math.sin(index * 1.7 + time * 0.00025) + 1.4) * width * 0.055;
+        context.fillStyle = index < 0 ? 'rgba(223,64,59,0.13)' : 'rgba(22,134,95,0.13)';
+        if (index < 0) {
+          context.fillRect(width - magnitude - 24 + driftX, y - 7, magnitude, 14);
+        } else if (index > 0) {
+          context.fillRect(24 + driftX, y - 7, magnitude, 14);
+        }
+      }
+
+      particles.forEach((particle) => {
+        if (!reduceMotion) {
+          particle.x += particle.speed;
+          if (particle.x > width + 10) particle.x = -10;
+        }
+        const wave = Math.sin(time * 0.00045 + particle.x * 0.012) * 12;
+        context.fillStyle = particle.side === 0
+          ? 'rgba(55,109,168,0.28)'
+          : particle.side === 1
+            ? 'rgba(22,134,95,0.25)'
+            : 'rgba(223,64,59,0.24)';
+        context.beginPath();
+        context.arc(particle.x + driftX, particle.y + wave + driftY, particle.size, 0, Math.PI * 2);
+        context.fill();
+      });
+
+      if (!reduceMotion) requestAnimationFrame(drawMarket);
+    }
+
+    window.addEventListener('resize', resizeCanvas);
+    window.addEventListener('pointermove', (event) => {
+      pointerX = (event.clientX / Math.max(window.innerWidth, 1) - 0.5) * 2;
+      pointerY = (event.clientY / Math.max(window.innerHeight, 1) - 0.5) * 2;
+    }, { passive: true });
+
+    resizeCanvas();
+    drawMarket();
+  </script>
+</body>
+</html>
