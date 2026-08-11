@@ -1,3 +1,5 @@
+
+
 <div align="center">
   <h1>M3: A State-Event Generative Foundation Model for Market Microstructure Dynamics</h1>
 </div>
@@ -101,7 +103,7 @@ Install the Hugging Face client and download the released checkpoints while pres
 
 ```bash
 pip install -U huggingface_hub
-hf download Arthur210/M3-market-microstructure \
+huggingface-cli download Arthur210/M3-market-microstructure \
   tiny/best.pt small/best.pt base/best.pt tokenizer/base/best.pt \
   --local-dir .
 ```
