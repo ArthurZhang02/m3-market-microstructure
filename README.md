@@ -6,6 +6,12 @@
   <a href="./M3_paper.pdf">
     <img src="https://img.shields.io/badge/Paper-PDF-B31B1B?logo=adobeacrobatreader&amp;logoColor=white" alt="Paper PDF" />
   </a>
+  <a href="https://arxiv.org/abs/2608.19227">
+    <img src="https://img.shields.io/badge/arXiv-2608.19227-B31B1B?logo=arxiv&logoColor=white" alt="arXiv paper" />
+  </a>
+  <a href="https://arthurzhang02.github.io/m3-market-microstructure/">
+    <img src="https://img.shields.io/badge/Project-Homepage-0A66C2?logo=githubpages&logoColor=white" alt="Project homepage" />
+  </a>
   <a href="https://github.com/ArthurZhang02/m3-market-microstructure">
     <img src="https://img.shields.io/badge/Code-GitHub-181717?logo=github&amp;logoColor=white" alt="GitHub repository" />
   </a>
@@ -139,7 +145,7 @@ We welcome inquiries from researchers interested in collaboration, as well as op
   author = {Zhang, Yanzhi and Ma, Yu and Cheng, Yilin and Li, Jian and Duan, Yitong},
   year   = {2026},
   note   = {Preprint},
-  url    = {https://github.com/ArthurZhang02/m3-market-microstructure/blob/main/M3_paper.pdf}
+  url    = {https://arxiv.org/abs/2608.19227}
 }
 ```
 
