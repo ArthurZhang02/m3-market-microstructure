@@ -1,5 +1,6 @@
 <div align="center">
   <h1>M3: A State-Event Generative Foundation Model for Market Microstructure Dynamics</h1>
+  <p><strong>Accepted to the AAAI 2027 main track.</strong></p>
 </div>
 
 <div align="center">
@@ -40,98 +41,38 @@ Across model scales, M3 shows predictable loss scaling, reproduces key market st
 
 <p align="center">
   <img src="./assets/events_state.png" alt="Order events and limit order book state" width="40%" />
-  &nbsp;&nbsp;
-  <img src="./assets/loss_curves.png" alt="M3 training and validation curves" width="29%" />
 </p>
 
 <p align="center">
-  <sub>Joint encoding of order events and LOB states (left); scaling behavior across model sizes (right).</sub>
+  <sub>Order events and their corresponding limit order book state.</sub>
 </p>
 
 ## Model Zoo
 
 Model checkpoints are hosted in the [M3 Hugging Face repository](https://huggingface.co/Arthur210/M3-market-microstructure). We release three LOB-conditioned autoregressive models and one shared VQ tokenizer checkpoint.
 
-| Model | Size | Released |
-| --- | ---: | :---: |
-| tiny | 10M | Yes |
-| small | 25M | Yes |
-| base | 75M | Yes |
-| large | 366M | No |
-| xlarge | 1.27B | No |
+| Model | Parameters | Checkpoint |
+| --- | ---: | --- |
+| Tiny AR | 9.67M | [tiny_ar.pt](https://huggingface.co/Arthur210/M3-market-microstructure/blob/main/tiny_ar.pt) |
+| Small AR | 25.02M | [small_ar.pt](https://huggingface.co/Arthur210/M3-market-microstructure/blob/main/small_ar.pt) |
+| Base AR | 74.81M | [base_ar.pt](https://huggingface.co/Arthur210/M3-market-microstructure/blob/main/base_ar.pt) |
+| VQ tokenizer |  | [base_tokenizer.pt](https://huggingface.co/Arthur210/M3-market-microstructure/blob/main/base_tokenizer.pt) |
 
-| Component | Hugging Face path |
-| --- | --- |
-| VQ tokenizer2 base | `tokenizer/base/best.pt` |
-
-> **Tokenizer compatibility note.** The released checkpoint may contain unused legacy `time_head.*` parameters. M3 decodes `delta_time_seconds` directly from the continuous reconstruction head with `decode_time_mode="reconstruction"`.
-
-## Repository Structure
-
-```text
-M3_paper.pdf
-assets/
-  main_graph.png
-  events_state.png
-  loss_curves.png
-docs/
-  HUGGINGFACE_MODEL_CARD.md
-examples/
-  minimal_inference.py
-  prompt_ids.npy
-  conditioning.npz
-  example_metadata.json
-vq_order_model/
-generation_config.json
-requirements.txt
-LICENSE
-```
-
-Large model checkpoints are intentionally excluded from GitHub and distributed through Hugging Face.
+The released models encode 100 levels per side into 32 prefix tokens and share a 32,768-code order vocabulary.
 
 ## Getting Started
 
-### Installation
-
-Python 3.10 or newer is required.
+Clone this repository and run a single round on CPU with the synthetic example.
 
 ```bash
 git clone https://github.com/ArthurZhang02/m3-market-microstructure.git
 cd m3-market-microstructure
-pip install -r requirements.txt
+pip install -r requirements.txt huggingface_hub
+hf download Arthur210/M3-market-microstructure tiny_ar.pt base_tokenizer.pt --local-dir .
+python infer.py --input examples/input_k1.json --ar tiny_ar.pt --tokenizer base_tokenizer.pt --k 1 --rounds 1 --device cpu --dtype float32 --output run-tiny
 ```
 
-### Download Checkpoints
-
-Install the Hugging Face client and download the released checkpoints while preserving their repository paths:
-
-```bash
-pip install -U huggingface_hub
-hf download Arthur210/M3-market-microstructure \
-  tiny/best.pt small/best.pt base/best.pt tokenizer/base/best.pt \
-  --local-dir .
-```
-
-### Minimal Inference
-
-The `examples/` folder contains one small smoke-test sample (`prompt_ids.npy`, `conditioning.npz`, and `example_metadata.json`). We recommend using a sampling temperature of `1.0` for inference. Run inference with the base model:
-
-```bash
-python examples/minimal_inference.py --model-size base --temperature 1.0
-```
-
-Switch model size with:
-
-```bash
-python examples/minimal_inference.py --model-size tiny
-python examples/minimal_inference.py --model-size small
-```
-
-The tokenizer decodes features in the following order:
-
-```text
-[relative_open_price, log_volume, delta_time_seconds, action, side]
-```
+With `--k 1`, the model uses 1,023 pending order events as context and generates one new order token. The simulator appends the decoded order to the queue and applies the oldest pending order to the book. Use a fresh output directory for each run. To use another model, download the corresponding checkpoint and pass its filename to `--ar`.
 
 ## Collaboration
 

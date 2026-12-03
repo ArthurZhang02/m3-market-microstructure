@@ -31,7 +31,8 @@ class OrderARConfig:
     eos_token_id: int | None = None
 
     use_lob_prefix: bool = False
-    lob_prefix_tokens: int = 8
+    lob_levels: int = 100
+    lob_prefix_tokens: int = 32
     lob_encoder_type: str = "level_transformer"
     lob_encoder_layers: int = 2
     lob_encoder_heads: int = 4
@@ -83,6 +84,8 @@ class OrderARConfig:
         self._validate_special_token(self.eos_token_id, "eos_token_id")
         if int(self.lob_prefix_tokens) <= 0:
             raise ValueError("lob_prefix_tokens must be positive")
+        if int(self.lob_levels) <= 0:
+            raise ValueError("lob_levels must be positive")
         if str(self.lob_encoder_type) != "level_transformer":
             raise ValueError("Only lob_encoder_type='level_transformer' is implemented")
         if int(self.lob_encoder_layers) <= 0:
@@ -119,12 +122,12 @@ class OrderARConfig:
         lm_head = 0 if bool(self.tie_word_embeddings) else vocab * hidden
         lob = 0
         if bool(self.use_lob_prefix):
-            lob_input = 3 * hidden + 2 * hidden + 10 * hidden
+            lob_input = 3 * hidden + 2 * hidden + int(self.lob_levels) * hidden
             lob_transformer = int(self.lob_encoder_layers) * (
                 4 * hidden * hidden + 2 * hidden * hidden * int(self.lob_encoder_ff_multiplier)
             )
             lob_pool = 4 * hidden * hidden + int(self.lob_prefix_tokens) * hidden
-            lob_state = 4 * hidden if bool(self.lob_include_state) else 0
+            lob_state = 3 * hidden if bool(self.lob_include_state) else 0
             lob = lob_input + lob_transformer + lob_pool + lob_state
         return int(embeddings + layers + lm_head + lob)
 
@@ -160,6 +163,7 @@ class OrderARConfig:
             "bos_token_id": None if self.bos_token_id is None else int(self.bos_token_id),
             "eos_token_id": None if self.eos_token_id is None else int(self.eos_token_id),
             "use_lob_prefix": bool(self.use_lob_prefix),
+            "lob_levels": int(self.lob_levels),
             "lob_prefix_tokens": int(self.lob_prefix_tokens),
             "lob_encoder_type": str(self.lob_encoder_type),
             "lob_encoder_layers": int(self.lob_encoder_layers),
@@ -203,7 +207,8 @@ class OrderARConfig:
                 None if payload.get("eos_token_id") is None else int(payload["eos_token_id"])
             ),
             use_lob_prefix=bool(payload.get("use_lob_prefix", False)),
-            lob_prefix_tokens=int(payload.get("lob_prefix_tokens", 8)),
+            lob_levels=int(payload.get("lob_levels", 10)),
+            lob_prefix_tokens=int(payload.get("lob_prefix_tokens", 32)),
             lob_encoder_type=str(payload.get("lob_encoder_type", "level_transformer")),
             lob_encoder_layers=int(payload.get("lob_encoder_layers", 2)),
             lob_encoder_heads=int(payload.get("lob_encoder_heads", 4)),
@@ -216,52 +221,3 @@ class OrderARConfig:
             lob_include_state=bool(payload.get("lob_include_state", True)),
             tick_size=float(payload.get("tick_size", 0.01)),
         )
-
-
-MODEL_CONFIGS: dict[str, dict[str, int]] = {
-    # Parameter counts below assume codebook_size=16384, num_special_tokens=3,
-    # untied input/output embeddings, and the n_params_approx formula above.
-    # tiny: 4.98M params
-    "tiny": {
-        "hidden_size": 128,
-        "intermediate_size": 512,
-        "num_hidden_layers": 3,
-        "num_attention_heads": 4,
-    },
-    # small: 14.69M params
-    "small": {
-        "hidden_size": 256,
-        "intermediate_size": 1024,
-        "num_hidden_layers": 6,
-        "num_attention_heads": 4,
-    },
-    # base: 50.34M params
-    "base": {
-        "hidden_size": 512,
-        "intermediate_size": 2048,
-        "num_hidden_layers": 8,
-        "num_attention_heads": 8,
-    },
-    # large: 302.03M params
-    "large": {
-        "hidden_size": 1024,
-        "intermediate_size": 4096,
-        "num_hidden_layers": 16,
-        "num_attention_heads": 16,
-    },
-    # xlarge: 1079.08M params
-    "xlarge": {
-        "hidden_size": 2048,
-        "intermediate_size": 5504,
-        "num_hidden_layers": 20,
-        "num_attention_heads": 16,
-    },
-}
-
-
-def get_order_ar_config(model_size: str = "small", **overrides: tp.Any) -> OrderARConfig:
-    if model_size not in MODEL_CONFIGS:
-        raise ValueError(f"Unknown model_size={model_size!r}; choose from {sorted(MODEL_CONFIGS)}")
-    kwargs: dict[str, tp.Any] = dict(MODEL_CONFIGS[model_size])
-    kwargs.update(overrides)
-    return OrderARConfig(**kwargs)

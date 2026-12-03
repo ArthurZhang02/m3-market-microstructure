@@ -1,8 +1,0 @@
-{
-  "max_tokens": 1024,
-  "temperature": 1.0,
-  "top_p": 1.0,
-  "top_k": null,
-  "prepend_bos_for_model": true,
-  "decode_time_mode": "reconstruction"
-}

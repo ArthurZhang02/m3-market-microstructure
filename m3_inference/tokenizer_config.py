@@ -1,11 +1,23 @@
+"""Tokenizer configuration: 5-feature, open-anchor-only VQ order tokenizer.
+
+This is the (only) tokenizer design carried into orderflow -- the production
+"vq_tokenizer2 open_only" generation. The abandoned v1 6-feature/mid-anchor
+design and the deprecated zero-inflated time head are not ported; decode time
+is always taken from the continuous reconstruction head.
+
+Checkpoint compatibility: TOKENIZER_FORMAT and the config dict keys match the
+original vq_tokenizer2 checkpoints exactly, so production checkpoints load
+unchanged. A checkpoint that actually contains zero-inflated time-head
+weights (a deprecated ablation, never used in production) is rejected with a
+clear error instead of being silently half-loaded.
+"""
 from __future__ import annotations
 
 from dataclasses import dataclass, field
 import typing as tp
 
-
-TOKENIZER2_FORMAT = "vq_order_tokenizer2_open_only"
-TOKENIZER2_VERSION = 1
+TOKENIZER_FORMAT = "vq_order_tokenizer2_open_only"
+TOKENIZER_VERSION = 1
 PRICE_MODE_OPEN_ONLY = "open_only"
 
 FEATURE_ORDER: tuple[str, ...] = (
@@ -26,19 +38,19 @@ SOURCE_WINDOW_FEATURE_ORDER: tuple[str, ...] = (
     "action",
     "side",
 )
-SOURCE_TO_TOKENIZER2_INDICES: tuple[int, ...] = (1, 2, 3, 4, 5)
+SOURCE_TO_TOKENIZER_INDICES: tuple[int, ...] = (1, 2, 3, 4, 5)
 
 
 @dataclass
-class Tokenizer2Config:
-    version: int = TOKENIZER2_VERSION
-    format: str = TOKENIZER2_FORMAT
+class TokenizerConfig:
+    version: int = TOKENIZER_VERSION
+    format: str = TOKENIZER_FORMAT
     price_mode: str = PRICE_MODE_OPEN_ONLY
     feature_order: tuple[str, ...] = field(default_factory=lambda: FEATURE_ORDER)
     continuous_features: tuple[str, ...] = field(default_factory=lambda: CONTINUOUS_FEATURES)
     categorical_features: tuple[str, ...] = field(default_factory=lambda: CATEGORICAL_FEATURES)
     source_window_feature_order: tuple[str, ...] = field(default_factory=lambda: SOURCE_WINDOW_FEATURE_ORDER)
-    source_to_tokenizer2_indices: tuple[int, ...] = field(default_factory=lambda: SOURCE_TO_TOKENIZER2_INDICES)
+    source_to_tokenizer2_indices: tuple[int, ...] = field(default_factory=lambda: SOURCE_TO_TOKENIZER_INDICES)
 
     seq_len: int = 1024
     action_vocab_size: int = 2
@@ -69,11 +81,10 @@ class Tokenizer2Config:
     commitment_weight: float = 0.25
     usage_weight: float = 0.0
     usage_temperature: float = 1.0
-    use_zero_time_head: bool = False
 
     def __post_init__(self) -> None:
         if self.price_mode != PRICE_MODE_OPEN_ONLY:
-            raise ValueError(f"vq_tokenizer2 currently supports only price_mode={PRICE_MODE_OPEN_ONLY!r}")
+            raise ValueError(f"orderflow tokenizer supports only price_mode={PRICE_MODE_OPEN_ONLY!r}")
         if tuple(self.feature_order) != FEATURE_ORDER:
             raise ValueError(f"feature_order must be {FEATURE_ORDER}, got {self.feature_order}")
         if tuple(self.continuous_features) != CONTINUOUS_FEATURES:
@@ -114,8 +125,7 @@ class Tokenizer2Config:
         encoder_decoder = 2 * self.n_layers * transformer_per_layer
         vq = self.codebook_size * self.latent_dim + self.d_model * self.latent_dim * 2
         heads = self.d_model * (self.n_continuous + self.action_vocab_size + self.side_vocab_size)
-        time_head = (self.d_model * self.d_model + self.d_model * 2) if self.use_zero_time_head else 0
-        return int(embed + encoder_decoder + vq + heads + time_head)
+        return int(embed + encoder_decoder + vq + heads)
 
     def to_dict(self) -> dict[str, tp.Any]:
         return {
@@ -153,14 +163,19 @@ class Tokenizer2Config:
             "commitment_weight": float(self.commitment_weight),
             "usage_weight": float(self.usage_weight),
             "usage_temperature": float(self.usage_temperature),
-            "use_zero_time_head": bool(self.use_zero_time_head),
+            "use_zero_time_head": False,
         }
 
     @classmethod
-    def from_dict(cls, payload: tp.Mapping[str, tp.Any]) -> "Tokenizer2Config":
+    def from_dict(cls, payload: tp.Mapping[str, tp.Any]) -> "TokenizerConfig":
+        if bool(payload.get("use_zero_time_head", False)):
+            raise ValueError(
+                "This checkpoint was trained with the deprecated zero-inflated time head, "
+                "which orderflow does not support. Use a production (no-time-head) checkpoint."
+            )
         return cls(
-            version=int(payload.get("version", TOKENIZER2_VERSION)),
-            format=str(payload.get("format", TOKENIZER2_FORMAT)),
+            version=int(payload.get("version", TOKENIZER_VERSION)),
+            format=str(payload.get("format", TOKENIZER_FORMAT)),
             price_mode=str(payload.get("price_mode", PRICE_MODE_OPEN_ONLY)),
             feature_order=tuple(str(item) for item in payload.get("feature_order", FEATURE_ORDER)),
             continuous_features=tuple(str(item) for item in payload.get("continuous_features", CONTINUOUS_FEATURES)),
@@ -169,7 +184,7 @@ class Tokenizer2Config:
                 str(item) for item in payload.get("source_window_feature_order", SOURCE_WINDOW_FEATURE_ORDER)
             ),
             source_to_tokenizer2_indices=tuple(
-                int(item) for item in payload.get("source_to_tokenizer2_indices", SOURCE_TO_TOKENIZER2_INDICES)
+                int(item) for item in payload.get("source_to_tokenizer2_indices", SOURCE_TO_TOKENIZER_INDICES)
             ),
             seq_len=int(payload.get("seq_len", 1024)),
             action_vocab_size=int(payload.get("action_vocab_size", 2)),
@@ -197,19 +212,4 @@ class Tokenizer2Config:
             commitment_weight=float(payload.get("commitment_weight", 0.25)),
             usage_weight=float(payload.get("usage_weight", 0.0)),
             usage_temperature=float(payload.get("usage_temperature", 1.0)),
-            use_zero_time_head=bool(payload.get("use_zero_time_head", False)),
         )
-
-
-def get_tokenizer2_config(model_size: str = "base", **overrides: tp.Any) -> Tokenizer2Config:
-    presets: dict[str, dict[str, int]] = {
-        "tiny": {"d_model": 128, "ff_dim": 512, "n_layers": 2, "n_heads": 4, "latent_dim": 64},
-        "small": {"d_model": 256, "ff_dim": 1024, "n_layers": 3, "n_heads": 4, "latent_dim": 128},
-        "base": {"d_model": 384, "ff_dim": 1536, "n_layers": 3, "n_heads": 6, "latent_dim": 128},
-        "large": {"d_model": 512, "ff_dim": 2048, "n_layers": 4, "n_heads": 8, "latent_dim": 128},
-    }
-    if model_size not in presets:
-        raise ValueError(f"Unknown model_size={model_size!r}")
-    payload: dict[str, tp.Any] = dict(presets[model_size])
-    payload.update(overrides)
-    return Tokenizer2Config(**payload)

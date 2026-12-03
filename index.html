@@ -537,27 +537,8 @@
       font-size: 15px;
     }
 
-    .results-layout {
-      display: grid;
-      grid-template-columns: minmax(320px, 0.82fr) minmax(0, 1.18fr);
-      align-items: center;
-      gap: 88px;
-      margin-top: 56px;
-    }
-
-    .loss-figure {
-      margin: 0;
-      padding: 24px;
-      border: 1px solid var(--line-dark);
-      background: white;
-    }
-
-    .loss-figure img {
-      width: min(100%, 540px);
-      margin: 0 auto;
-    }
-
     .result-points {
+      margin-top: 48px;
       border-top: 1px solid var(--line-dark);
     }
 
@@ -858,14 +839,9 @@
       }
 
       .modality-layout,
-      .results-layout,
       .start-layout {
         grid-template-columns: 1fr;
         gap: 46px;
-      }
-
-      .results-layout .loss-figure {
-        order: 2;
       }
 
       .model-header,
@@ -968,7 +944,6 @@
       }
 
       .modality-layout,
-      .results-layout,
       .start-layout {
         margin-top: 38px;
         gap: 34px;
@@ -977,10 +952,6 @@
       .result-point {
         grid-template-columns: 1fr;
         gap: 8px;
-      }
-
-      .loss-figure {
-        padding: 12px;
       }
 
       .model-table th,
@@ -1129,6 +1100,8 @@
         </h1>
         <p class="hero-deck">A generative model that jointly encodes order events and limit order book states to produce executable order-flow trajectories.</p>
 
+        <p><strong>Accepted to the AAAI 2027 main track.</strong></p>
+
         <div class="hero-actions" aria-label="Project resources">
           <a class="button button-primary" href="https://github.com/ArthurZhang02/m3-market-microstructure" target="_blank" rel="noreferrer">View code</a>
           <a class="button button-secondary" href="https://huggingface.co/Arthur210/M3-market-microstructure" target="_blank" rel="noreferrer">Model weights</a>
@@ -1188,7 +1161,7 @@
               <span class="modality-index">02</span>
               <div>
                 <h3>LOB states</h3>
-                <p>Structured depth and price levels are encoded as state-prefix representations that condition subsequent order generation.</p>
+                <p>The encoder maps 100 book levels on each side into 32 prefix tokens that condition order generation.</p>
               </div>
             </article>
           </div>
@@ -1204,25 +1177,19 @@
           <p class="section-lead">Across model sizes and training budgets, the learning curves reveal a predictable improvement regime for order-level market modeling.</p>
         </div>
 
-        <div class="results-layout reveal">
-          <figure class="loss-figure">
-            <img src="./assets/loss_curves.png" alt="Training loss, validation loss, and validation perplexity across five M3 model sizes" loading="lazy" />
-          </figure>
-
-          <div class="result-points">
-            <article class="result-point">
-              <h3>Predictable scaling</h3>
-              <p>Training and validation metrics improve as model capacity and token budgets increase.</p>
-            </article>
-            <article class="result-point">
-              <h3>Stylized facts</h3>
-              <p>Generated trajectories reproduce key stylized facts of real order-driven markets.</p>
-            </article>
-            <article class="result-point">
-              <h3>Downstream tasks</h3>
-              <p>Executable paths support liquidity stress testing, market-impact analysis, and other simulation-based studies.</p>
-            </article>
-          </div>
+        <div class="result-points reveal">
+          <article class="result-point">
+            <h3>Predictable scaling</h3>
+            <p>Training and validation metrics improve as model capacity and token budgets increase.</p>
+          </article>
+          <article class="result-point">
+            <h3>Stylized facts</h3>
+            <p>Generated trajectories reproduce key stylized facts of real order-driven markets.</p>
+          </article>
+          <article class="result-point">
+            <h3>Downstream tasks</h3>
+            <p>Executable paths support liquidity stress testing, market-impact analysis, and other simulation-based studies.</p>
+          </article>
         </div>
       </div>
     </section>
@@ -1248,16 +1215,16 @@
               </tr>
             </thead>
             <tbody>
-              <tr><td><span class="model-name">tiny</span></td><td>10M</td><td><span class="status status-open">Open</span></td><td><code>tiny/best.pt</code></td></tr>
-              <tr><td><span class="model-name">small</span></td><td>25M</td><td><span class="status status-open">Open</span></td><td><code>small/best.pt</code></td></tr>
-              <tr><td><span class="model-name">base</span></td><td>75M</td><td><span class="status status-open">Open</span></td><td><code>base/best.pt</code></td></tr>
+              <tr><td><span class="model-name">tiny</span></td><td>9.67M</td><td><span class="status status-open">Open</span></td><td><a href="https://huggingface.co/Arthur210/M3-market-microstructure/blob/main/tiny_ar.pt"><code>tiny_ar.pt</code></a></td></tr>
+              <tr><td><span class="model-name">small</span></td><td>25.02M</td><td><span class="status status-open">Open</span></td><td><a href="https://huggingface.co/Arthur210/M3-market-microstructure/blob/main/small_ar.pt"><code>small_ar.pt</code></a></td></tr>
+              <tr><td><span class="model-name">base</span></td><td>74.81M</td><td><span class="status status-open">Open</span></td><td><a href="https://huggingface.co/Arthur210/M3-market-microstructure/blob/main/base_ar.pt"><code>base_ar.pt</code></a></td></tr>
               <tr><td><span class="model-name">large</span></td><td>366M</td><td><span class="status">Not released</span></td><td>Research model</td></tr>
               <tr><td><span class="model-name">xlarge</span></td><td>1.27B</td><td><span class="status">Not released</span></td><td>Research model</td></tr>
             </tbody>
           </table>
         </div>
 
-        <p class="tokenizer-note reveal"><strong>Tokenizer compatibility.</strong> The released checkpoint may contain unused legacy <code>time_head.*</code> parameters. M3 decodes <code>delta_time_seconds</code> from the continuous reconstruction head.</p>
+        <p class="tokenizer-note reveal"><strong>Shared tokenizer.</strong> All three models use <a href="https://huggingface.co/Arthur210/M3-market-microstructure/blob/main/base_tokenizer.pt"><code>base_tokenizer.pt</code></a>, with 32,768 discrete order codes.</p>
       </div>
     </section>
 
@@ -1270,20 +1237,18 @@
 
         <div class="start-layout reveal">
           <div class="start-copy">
-            <p>The release includes a held-out smoke-test sample with tokenized order prompts and a matching initial LOB state. Install the dependencies and select any released model size.</p>
+            <p>From the cloned repository, run the synthetic example on CPU. The model uses 1,023 order tokens to generate one new order token. Use a new output directory for each run.</p>
             <div class="feature-order">[relative_open_price, log_volume, delta_time_seconds, action, side]</div>
           </div>
 
           <div class="code-window" aria-label="Installation and inference commands">
             <div class="code-bar">
               <span>Shell</span>
-              <button class="copy-button" type="button" data-copy="pip install -r requirements.txt&#10;python examples/minimal_inference.py --model-size base">Copy</button>
+              <button class="copy-button" type="button">Copy</button>
             </div>
-            <pre><span class="code-comment"># Install dependencies</span>
-<span class="code-command">pip install</span> -r requirements.txt
-
-<span class="code-comment"># Generate with a released checkpoint</span>
-<span class="code-command">python</span> examples/minimal_inference.py <span class="code-flag">--model-size base</span></pre>
+            <pre><code id="inference-command">pip install -r requirements.txt huggingface_hub
+hf download Arthur210/M3-market-microstructure tiny_ar.pt base_tokenizer.pt --local-dir .
+python infer.py --input examples/input_k1.json --ar tiny_ar.pt --tokenizer base_tokenizer.pt --k 1 --rounds 1 --device cpu --dtype float32 --output run-tiny</code></pre>
           </div>
         </div>
       </div>
@@ -1351,13 +1316,14 @@
     });
 
     const copyButton = document.querySelector('.copy-button');
+    const commands = document.getElementById('inference-command').textContent;
     copyButton.addEventListener('click', async () => {
       try {
         if (navigator.clipboard && window.isSecureContext) {
-          await navigator.clipboard.writeText(copyButton.dataset.copy);
+          await navigator.clipboard.writeText(commands);
         } else {
           const textArea = document.createElement('textarea');
-          textArea.value = copyButton.dataset.copy;
+          textArea.value = commands;
           textArea.setAttribute('readonly', '');
           textArea.style.position = 'fixed';
           textArea.style.opacity = '0';
@@ -1370,7 +1336,7 @@
         copyButton.textContent = 'Copied';
         window.setTimeout(() => { copyButton.textContent = 'Copy'; }, 1600);
       } catch {
-        window.prompt('Copy these commands:', copyButton.dataset.copy);
+        window.prompt('Copy these commands:', commands);
         copyButton.textContent = 'Copy manually';
         window.setTimeout(() => { copyButton.textContent = 'Copy'; }, 1600);
       }

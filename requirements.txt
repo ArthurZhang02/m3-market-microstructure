@@ -1,6 +1,4 @@
-torch
-transformers
-numpy
-tqdm
-einops
-vector-quantize-pytorch
+numpy>=1.26,<3
+torch>=2.6,<=2.10.0
+transformers==4.57.6
+vector-quantize-pytorch==1.20.4

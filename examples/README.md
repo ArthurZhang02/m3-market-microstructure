@@ -1,15 +1,3 @@
-# Example Inputs
+# Example input
 
-This folder contains one small real held-out example for smoke testing the
-inference pipeline.
-
-Files:
-
-- `prompt_ids.npy`: one prompt of VQ order token ids, shape `[1, 512]`.
-- `conditioning.npz`: the matching initial LOB snapshot and initial state.
-- `example_metadata.json`: source metadata for this small example.
-
-The sample is from the test split and is intended only to demonstrate the input
-format and verify that model loading, generation, and tokenizer decoding work.
-It is not a benchmark sample.
-
+`input_k1.json` contains a synthetic 100-level book snapshot and 1,023 pending order events for a one-order generation step. See [Getting Started](../README.md#getting-started) for the command.
