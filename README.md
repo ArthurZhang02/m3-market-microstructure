@@ -4,9 +4,6 @@
 </div>
 
 <div align="center">
-  <a href="./M3_paper.pdf">
-    <img src="https://img.shields.io/badge/Paper-PDF-B31B1B?logo=adobeacrobatreader&amp;logoColor=white" alt="Paper PDF" />
-  </a>
   <a href="https://arxiv.org/abs/2608.19227">
     <img src="https://img.shields.io/badge/arXiv-2608.19227-B31B1B?logo=arxiv&logoColor=white" alt="arXiv paper" />
   </a>
